@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Córdoba, Cerro de las Rosas, ~1 km² (casas bajas)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -64.2394,
+              -31.3812
+            ],
+            [
+              -64.2288,
+              -31.3812
+            ],
+            [
+              -64.2288,
+              -31.3722
+            ],
+            [
+              -64.2394,
+              -31.3722
+            ],
+            [
+              -64.2394,
+              -31.3812
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

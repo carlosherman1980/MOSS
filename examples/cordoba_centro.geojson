@@ -1,0 +1,13 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {"name": "Córdoba centro, ~1 km² (zona de prueba provisoria)"},
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[-64.1935, -31.4215], [-64.1830, -31.4215], [-64.1830, -31.4125], [-64.1935, -31.4125], [-64.1935, -31.4215]]]
+      }
+    }
+  ]
+}
