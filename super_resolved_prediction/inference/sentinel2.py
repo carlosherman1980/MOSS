@@ -7,6 +7,7 @@ scene, readable anonymously over HTTPS. No STAC API server is needed.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 import urllib.request
@@ -23,6 +24,8 @@ from rasterio.enums import Resampling
 from rasterio.warp import transform_bounds
 
 from super_resolved_prediction.datasets.geosr import GEOSR_S2_BANDS
+
+log = logging.getLogger(__name__)
 
 BUCKET_URL = "https://sentinel-cogs.s3.us-west-2.amazonaws.com"
 ROOT_PREFIX = "sentinel-s2-l2a-cogs"
@@ -121,10 +124,14 @@ def _scene_ids(tile: str, year: int, month: int) -> list[str]:
     ]
 
 
-def _scene(prefix: str) -> Scene:
+def _scene(prefix: str) -> Scene | None:
     name = prefix.rsplit("/", 1)[1]
     item = json.loads(_get(f"{BUCKET_URL}/{prefix}/{name}.json"))
     properties = item["properties"]
+    if not {*ASSET_OF_BAND.values(), "scl"} <= item["assets"].keys():
+        # A few items keep a legacy layout whose offset convention is not stated.
+        log.warning("Skipping %s: unexpected item layout", name)
+        return None
     hrefs = {band: item["assets"][asset]["href"] for band, asset in ASSET_OF_BAND.items()}
     hrefs["SCL"] = item["assets"]["scl"]["href"]
     return Scene(
@@ -155,7 +162,7 @@ def search_scenes(tile: str, start: date, end: date, max_cloud: float) -> list[S
                 latest[acquisition] = (int(sequence), prefix)
         scenes = list(pool.map(_scene, [prefix for _, prefix in latest.values()]))
     return sorted(
-        (s for s in scenes if start <= s.day <= end and s.cloud_cover <= max_cloud),
+        (s for s in scenes if s and start <= s.day <= end and s.cloud_cover <= max_cloud),
         key=lambda s: (s.day, s.scene_id),
     )
 

@@ -2,7 +2,7 @@
 
 Primera versión: polígono + serie Sentinel-2 L2A → GeoTIFF de edificios a 0,6 m, con **MOSS-Lite USBuildings**.
 
-> **Sin validar en Argentina.** El modelo se entrenó con datos de EE.UU. y en la primera prueba en Córdoba subdetecta (ver "Estado").
+> **Sin validar en Argentina.** El modelo se entrenó con datos de EE.UU. y en las pruebas en Córdoba subdetecta (ver "Estado").
 
 ## Uso
 
@@ -80,7 +80,29 @@ Referencia: Overture Maps `2026-12-16.0`, 2.210 polígonos (Google Open Building
 - Ningún umbral de 0,05 a 0,90 supera en F1 a marcar todo como edificio: **bajar el umbral no lo arregla**.
 - Correlación de densidad edificada (Pearson r): 0,29 en celdas de 30 m; 0,50 en 100 m.
 - Desplazar la referencia ~5 m en cada eje sube la precision de 50 % a 55 % (menos de un píxel de entrada): no se ve un error grueso de georreferenciación.
-- Límites: la referencia es mayormente generada por ML (no es verdad de terreno), sus fechas pueden diferir de las imágenes, y es un solo km² muy denso. No permite concluir sobre barrios de baja densidad.
+- Límites: la referencia es mayormente generada por ML (no es verdad de terreno), sus fechas pueden diferir de las imágenes, y son ~1 km² por zona.
+
+### Casas bajas y control en EE.UU.
+
+Mismo flujo, mismas fechas (2025) y mismo checkpoint. El control es un suburbio de Plano, Texas (referencia: 803 polígonos OSM, 12 Microsoft).
+
+| Zona (~1 km²) | Edificado (ref.) | Precision @0,5 | Recall @0,5 | Mejor F1 (umbral) | F1 "todo edificio" | r 100 m |
+| --- | --- | --- | --- | --- | --- | --- |
+| Córdoba centro | 36,4 % | 50,6 % | 13,6 % | 0,390 (0,05) | 0,534 | 0,50 |
+| Córdoba, Cerro de las Rosas (`examples/cordoba_cerro.geojson`) | 28,7 % | 40,7 % | 15,9 % | 0,391 (0,05) | 0,446 | 0,22 |
+| Plano, TX (control) | 24,5 % | 73,7 % | 57,1 % | 0,701 (0,10) | 0,394 | 0,84 |
+
+- El flujo recupera señal útil en un suburbio estadounidense: la falla en Córdoba no se explica por un error grueso del pipeline ni solo por la densidad. La causa probable es el cambio de dominio (no aislada: techos, morfología, estacionalidad, y la distinta fuente de la referencia).
+- En las tres zonas, desplazar la referencia 2–5 m mejora la precision 5–8 puntos; no se corrigió.
+
+## Recomendación sobre fine-tuning
+
+| Objetivo | Recomendación |
+| --- | --- |
+| Tener huellas de edificios para planificación RF hoy | **No hacer fine-tuning**: usar footprints abiertos (Overture / Google Open Buildings) |
+| Investigación o docencia, o zonas/fechas sin footprints confiables | **Sí conviene probarlo** (MOSS-Lite), con criterio de éxito fijado antes |
+
+Si se hace: etiquetas de footprints abiertos sobre varias ciudades argentinas, dejando ciudades enteras fuera para test; medir contra una muestra revisada a mano, porque las etiquetas generadas por ML limitan y sesgan el resultado.
 
 ## Licencia
 
