@@ -127,11 +127,9 @@ def read_heights(
         with rasterio.Env(**GDAL_ENV), rasterio.open(url) as src:
             bands = {name: i + 1 for i, name in enumerate(src.descriptions)}
             window = from_bounds(left, bottom, right, top, src.transform)
-            window = Window(
-                col_off=round(window.col_off),
-                row_off=round(window.row_off),
-                width=shape[1],
-                height=shape[0],
+            row, col = round(window.row_off), round(window.col_off)
+            window = Window.from_slices(
+                (row, row + shape[0]), (col, col + shape[1]), boundless=True
             )
             for target, band in ((presence, "building_presence"), (height, "building_height")):
                 data = src.read(
