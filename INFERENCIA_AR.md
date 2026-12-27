@@ -93,7 +93,7 @@ Mismo flujo, mismas fechas (2025) y mismo checkpoint. El control es un suburbio 
 | Plano, TX (control) | 24,5 % | 73,7 % | 57,1 % | 0,701 (0,10) | 0,394 | 0,84 |
 
 - El flujo recupera señal útil en un suburbio estadounidense: la falla en Córdoba no se explica por un error grueso del pipeline ni solo por la densidad. La causa probable es el cambio de dominio (no aislada: techos, morfología, estacionalidad, y la distinta fuente de la referencia).
-- En las tres zonas, desplazar la referencia 2–5 m mejora la precision 5–8 puntos; no se corrigió.
+- En las tres zonas, desplazar la referencia ~4–7 m mejora la precision 5–8 puntos; no se corrigió.
 
 ## Recomendación sobre fine-tuning
 
