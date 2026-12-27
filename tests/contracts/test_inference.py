@@ -9,7 +9,7 @@ import torch
 from affine import Affine
 from shapely.geometry import box
 
-from super_resolved_prediction.inference import compare, infer, sentinel2
+from super_resolved_prediction.inference import compare, infer, open_buildings, sentinel2
 
 
 def test_mgrs_tile_ids_of_argentine_cities():
@@ -80,3 +80,23 @@ def test_footprint_scores_and_block_density():
     assert (s["precision"], s["recall"], s["f1"]) == (0.5, 0.5, 0.5)
     assert s["iou"] == 1 / 3
     np.testing.assert_allclose(compare.block_density(reference, np.ones((2, 2), bool), 2), [0.5])
+
+
+def test_open_buildings_cells_tiles_and_heights():
+    assert open_buildings.parent_token("943", 2) == "95"  # Córdoba
+
+    source = {
+        "uris": ["a.tif"],
+        "affineTransform": {"scaleX": 0.5, "scaleY": -0.5, "translateX": 0, "translateY": 100},
+        "dimensions": {"width": 200, "height": 200},
+    }
+    manifest = {"uriPrefix": "gs://bucket/geotiffs/9", "tilesets": [{"sources": [source]}]}
+    urls = open_buildings.height_tiles(manifest, (10, 10, 20, 20))
+    assert urls == [f"{open_buildings.STORAGE}/bucket/geotiffs/9a.tif"]
+    assert open_buildings.height_tiles(manifest, (200, 10, 210, 20)) == []
+
+    height = np.zeros((20, 20), np.float32)
+    height[:10, :10] = 12.0
+    buildings = gpd.GeoDataFrame({"geometry": gpd.GeoSeries.from_wkt([box(0, 5, 5, 10).wkt])})
+    result = open_buildings.add_heights(buildings, height, Affine(0.5, 0, 0, 0, -0.5, 10))
+    assert result["height_median_m"].tolist() == [12.0]

@@ -104,6 +104,37 @@ Mismo flujo, mismas fechas (2025) y mismo checkpoint. El control es un suburbio 
 
 Si se hace: etiquetas de footprints abiertos sobre varias ciudades argentinas, dejando ciudades enteras fuera para test; medir contra una muestra revisada a mano, porque las etiquetas generadas por ML limitan y sesgan el resultado.
 
+## Huellas y alturas con Google Open Buildings (recomendado para RF)
+
+```bash
+uv run python -m super_resolved_prediction.inference.open_buildings \
+  examples/cordoba_centro.geojson --out outputs/ob_centro
+```
+
+| Salida | Contenido |
+| --- | --- |
+| `*_buildings.geojson` | Huellas v3 con `confidence`, `height_median_m`, `height_p90_m` |
+| `*_height.tif` | Banda 1: altura sobre terreno (m); banda 2: presencia 0–1. UTM, 0,5 m |
+
+No requiere GPU ni cuenta. La primera corrida descarga ~486 MB (shard de huellas de la región) a `data/open_buildings/`.
+
+| Dato | Detalle |
+| --- | --- |
+| Cobertura | Argentina figura en v3; 2.5D cubre Latinoamérica ([v3](https://sites.research.google/open-buildings/), [2.5D](https://sites.research.google/gr/open-buildings/temporal)) |
+| Fecha | Huellas: inferencia de mayo 2023. Alturas: capa 2023 (última publicada) |
+| Licencia | CC BY 4.0 u ODbL 1.0, a elección |
+| Resolución de alturas | Efectiva ~4 m; tope 100 m |
+| Error de altura publicado | MAE 1,5 m, evaluado solo en Norteamérica, Europa y Japón |
+
+| Piloto (~1 km²) | Edificios (conf. ≥ 0,65) | Con conf. ≥ 0,8 | Altura mediana / p90 / máx. |
+| --- | --- | --- | --- |
+| Centro | 3.213 | 1.012 | 12 / 40 / 83 m |
+| Cerro de las Rosas | 4.757 | 1.675 | 4 / 6 / 22 m |
+
+- **No usar** `--min-confidence 0.8` sin revisar: contra huellas Microsoft, la coincidencia por objeto cae de ~70–75 % a ~33 %.
+- Alturas en el centro contra pisos cargados en OSM (83 edificios, suponiendo 3 m por piso): MAE 11 m, sesgo +4 m. No es verdad de terreno, pero indica que **no asumir el error de 1,5 m** acá. En Cerro de las Rosas no hay dato para contrastar.
+- La comparación de MOSS contra Overture no es independiente de Google: ~80–85 % de esas huellas vienen de Open Buildings.
+
 ## Licencia
 
 Código y checkpoints: [DBE 1.0](LICENSE). Prohíbe usos militares, de defensa, vigilancia, policiales y extractivos, y obliga a citar al autor y a trasladar la restricción a los derivados (el GeoTIFF la lleva en sus tags). La model card en Hugging Face declara **MIT** (copia consultada del 2026-12-16), en contradicción con el repositorio: hasta aclararlo con el autor, tratar como DBE 1.0.
