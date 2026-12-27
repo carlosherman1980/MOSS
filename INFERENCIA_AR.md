@@ -2,7 +2,7 @@
 
 Primera versión: polígono + serie Sentinel-2 L2A → GeoTIFF de edificios a 0,6 m, con **MOSS-Lite USBuildings**.
 
-> **Sin validar en Argentina.** El modelo se entrenó con datos de EE.UU. y este flujo todavía no se ejecutó con el checkpoint publicado (ver "Estado").
+> **Sin validar en Argentina.** El modelo se entrenó con datos de EE.UU. y en la primera prueba en Córdoba subdetecta (ver "Estado").
 
 ## Uso
 
@@ -58,8 +58,10 @@ No requiere GPU para zonas chicas. En 4 vCPU sin GPU, Córdoba (~1 km², 16 fech
 
 ## Estado
 
-- Verificado de punta a punta con Sentinel-2 real y un checkpoint **de pesos aleatorios** generado localmente (la salida es ruido; prueba la carga, los datos y la georreferenciación).
-- Falta: ejecutar con `MOSS-Lite_USBuildings.ckpt` (huggingface.co bloqueado en el entorno de desarrollo) y contrastar contra footprints abiertos.
+- Ejecutado de punta a punta con `MOSS-Lite_USBuildings.ckpt` (sha256 `ea10207c…0a27a07`) sobre ~1 km² del centro de Córdoba, 16 fechas de 2025, CPU.
+- Resultado: 9,7 % del área clasificada como edificio (umbral 0,5). Por inspección visual **subdetecta claramente** en este tejido denso: no usar todavía para planificación RF.
+- Sin validación cuantitativa. Causa no determinada (hipótesis: cambio de dominio EE.UU. → centro urbano argentino, umbral, estacionalidad).
+- Siguiente paso: contrastar contra footprints abiertos (precision/recall/F1 y barrido de umbral).
 
 ## Licencia
 
