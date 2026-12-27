@@ -37,6 +37,7 @@ rocm = ["torch==2.13.0", "torchvision==0.28.0", "triton-rocm==3.7.1"]
 [project.scripts]
 train = "super_resolved_prediction.train:cli"
 eval = "super_resolved_prediction.eval:hydra_entry"
+infer = "super_resolved_prediction.inference.infer:main"
 
 [dependency-groups]
 dev = [
