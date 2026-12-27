@@ -80,11 +80,11 @@ def read_footprints(path: Path, area: shapely.Geometry, min_confidence: float) -
             ):
                 shape = shapely.from_wkt(row["geometry"])
                 if shape.intersects(area):
-                    rows.append((float(row["confidence"]), shape))
+                    rows.append((float(row["confidence"]), row["geometry"]))
     return gpd.GeoDataFrame(
         {
             "confidence": [c for c, _ in rows],
-            "geometry": gpd.GeoSeries([g for _, g in rows], crs="EPSG:4326"),
+            "geometry": gpd.GeoSeries.from_wkt([g for _, g in rows], crs="EPSG:4326"),
         }
     )
 
@@ -127,7 +127,12 @@ def read_heights(
         with rasterio.Env(**GDAL_ENV), rasterio.open(url) as src:
             bands = {name: i + 1 for i, name in enumerate(src.descriptions)}
             window = from_bounds(left, bottom, right, top, src.transform)
-            window = Window(round(window.col_off), round(window.row_off), shape[1], shape[0])
+            window = Window(
+                col_off=round(window.col_off),
+                row_off=round(window.row_off),
+                width=shape[1],
+                height=shape[0],
+            )
             for target, band in ((presence, "building_presence"), (height, "building_height")):
                 data = src.read(
                     bands[band],
@@ -186,8 +191,9 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     utm = polygon.estimate_utm_crs()
     projected = polygon.to_crs(utm)
+    west, south, east, north = (float(v) for v in projected.total_bounds)
     presence, height, transform = read_heights(
-        cells, utm.to_epsg(), tuple(float(v) for v in projected.total_bounds), args.cache
+        cells, utm.to_epsg(), (west, south, east, north), args.cache
     )
     buildings = add_heights(frame.to_crs(utm), height, transform)
 
