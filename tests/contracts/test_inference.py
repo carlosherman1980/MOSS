@@ -9,7 +9,7 @@ import torch
 from affine import Affine
 from shapely.geometry import box
 
-from super_resolved_prediction.inference import infer, sentinel2
+from super_resolved_prediction.inference import compare, infer, sentinel2
 
 
 def test_mgrs_tile_ids_of_argentine_cities():
@@ -69,3 +69,14 @@ def test_map_is_georeferenced_and_masked_to_the_polygon(tmp_path):
         centre = (classes.shape[0] // 2, classes.shape[1] // 2)
         assert (classes[centre], percent[centre]) == (1, 80)
         assert set(np.unique(classes)) <= {1, infer.NODATA}
+
+
+def test_footprint_scores_and_block_density():
+    predicted = np.array([[True, True], [False, False]])
+    reference = np.array([[True, False], [True, False]])
+
+    s = compare.scores(predicted, reference)
+
+    assert (s["precision"], s["recall"], s["f1"]) == (0.5, 0.5, 0.5)
+    assert s["iou"] == 1 / 3
+    np.testing.assert_allclose(compare.block_density(reference, np.ones((2, 2), bool), 2), [0.5])

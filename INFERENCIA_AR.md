@@ -60,8 +60,27 @@ No requiere GPU para zonas chicas. En 4 vCPU sin GPU, Córdoba (~1 km², 16 fech
 
 - Ejecutado de punta a punta con `MOSS-Lite_USBuildings.ckpt` (sha256 `ea10207c…0a27a07`) sobre ~1 km² del centro de Córdoba, 16 fechas de 2025, CPU.
 - Resultado: 9,7 % del área clasificada como edificio (umbral 0,5). Por inspección visual **subdetecta claramente** en este tejido denso: no usar todavía para planificación RF.
-- Sin validación cuantitativa. Causa no determinada (hipótesis: cambio de dominio EE.UU. → centro urbano argentino, umbral, estacionalidad).
-- Siguiente paso: contrastar contra footprints abiertos (precision/recall/F1 y barrido de umbral).
+
+### Comparación con footprints abiertos
+
+```bash
+uv run python -m super_resolved_prediction.inference.compare outputs/cordoba_edificios.tif
+```
+
+Referencia: Overture Maps `2026-12-16.0`, 2.210 polígonos (Google Open Buildings 1.862, Microsoft 189, OSM 159). Cubren 36,4 % del piloto.
+
+| Umbral | Área predicha | Precision | Recall | F1 | IoU |
+| --- | --- | --- | --- | --- | --- |
+| 0,00 (todo edificio) | 100 % | 36,4 % | 100 % | 0,534 | 0,364 |
+| 0,05 | 26,8 % | 45,9 % | 33,8 % | 0,390 | 0,242 |
+| 0,30 | 13,8 % | 48,7 % | 18,5 % | 0,269 | 0,155 |
+| 0,50 | 9,7 % | 50,6 % | 13,6 % | 0,214 | 0,120 |
+| 0,90 | 3,1 % | 56,9 % | 4,8 % | 0,088 | 0,046 |
+
+- Ningún umbral de 0,05 a 0,90 supera en F1 a marcar todo como edificio: **bajar el umbral no lo arregla**.
+- Correlación de densidad edificada (Pearson r): 0,29 en celdas de 30 m; 0,50 en 100 m.
+- Desplazar la referencia ~5 m en cada eje sube la precision de 50 % a 55 % (menos de un píxel de entrada): no se ve un error grueso de georreferenciación.
+- Límites: la referencia es mayormente generada por ML (no es verdad de terreno), sus fechas pueden diferir de las imágenes, y es un solo km² muy denso. No permite concluir sobre barrios de baja densidad.
 
 ## Licencia
 
