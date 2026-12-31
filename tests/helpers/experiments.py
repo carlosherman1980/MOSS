@@ -176,6 +176,7 @@ def _geosr_root(tmp_path: Path, cfg: DictConfig) -> Path:
         "geosr_chesapeake_rsc": np.array([[1, 2], [3, 4]], dtype=np.uint8),
         "geosr_road_detection": np.array([[0, 1], [1, 0]], dtype=np.uint8),
         "geosr_us_buildings": np.array([[0, 1], [1, 0]], dtype=np.uint8),
+        "geosr_argentina_buildings": np.array([[0, 1], [1, 0]], dtype=np.uint8),
         "geosr_vermont_lc": np.array([[0, 1], [8, 2]], dtype=np.uint8),
     }
     root = tmp_path / dataset_name

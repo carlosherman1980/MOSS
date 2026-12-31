@@ -73,6 +73,10 @@ GEOSR_S2_MEAN: dict[str, tuple[float, ...]] = {
         1270.3865901,
     ),
 }
+# Argentina: provisional, the USBuildings statistics (the HF checkpoints were trained with them);
+# replace with the train-split statistics of ArgentinaBuildings once the dataset is built (T2.6).
+GEOSR_S2_MEAN["argentina_buildings"] = GEOSR_S2_MEAN["us_buildings"]
+
 GEOSR_S2_STD: dict[str, tuple[float, ...]] = {
     "chesapeake_rsc": (
         1696.8500018,
@@ -123,6 +127,9 @@ GEOSR_S2_STD: dict[str, tuple[float, ...]] = {
         1111.2290543,
     ),
 }
+
+
+GEOSR_S2_STD["argentina_buildings"] = GEOSR_S2_STD["us_buildings"]  # provisional, see above
 
 
 class GeoSRTransforms:

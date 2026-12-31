@@ -111,6 +111,18 @@ GEOSR_TASK_SPECS: dict[str, GeoSRTaskSpec] = {
         classes=("background", "building"),
         cmap=BINARY_CMAP,
     ),
+    # Argentina: Open Buildings V3 polygons with confidence >= 0.70 rasterized at 1 m on 600 m
+    # tiles (built by ar_data.package; threshold and sources in the dataset's manifest.json).
+    "argentina_buildings": GeoSRTaskSpec(
+        name="ArgentinaBuildings",
+        directory_name="ArgentinaBuildings",
+        input_size=(60, 60),
+        target_size=(600, 600),
+        input_gsd=10.0,
+        target_gsd=1.0,
+        classes=("background", "building"),
+        cmap=BINARY_CMAP,
+    ),
     "vermont_lc": GeoSRTaskSpec(
         name="VermontLC",
         directory_name="VermontLC",

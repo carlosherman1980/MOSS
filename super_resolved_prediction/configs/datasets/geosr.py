@@ -225,6 +225,12 @@ GEOSR_DATASETS = (
         eval_batch_size=16,
         flow_eval_batch_size=32,
     ),
+    # 600 px labels at 1 m: same batches as USBuildings (1000 px), which fits the 2^31 limit.
+    GeoSRRecipe(
+        "argentina_buildings",
+        eval_batch_size=16,
+        flow_eval_batch_size=32,
+    ),
     GeoSRRecipe(
         "vermont_lc",
         # 128 channels on the 1200 px grid: accumulate 2 micro-batches of 6 to stay within
