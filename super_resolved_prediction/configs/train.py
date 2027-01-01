@@ -51,6 +51,12 @@ TrainConfig = make_config(
     # validation keeps the module's.
     test_sampling={},
     ckpt_path=None,
+    # Weights-only initialisation (fine-tuning): the model's weights come from this checkpoint,
+    # while the optimizer, scheduler, epoch and step start fresh. Ignored when ``ckpt_path``
+    # resumes a run. ``init_ckpt_strict=false`` allows missing/unexpected keys (e.g. a Lite
+    # checkpoint into a Joint model); shapes must still match.
+    init_ckpt=None,
+    init_ckpt_strict=True,
     # A resume keeps the checkpoint's run and W&B ids; false starts a new run from the weights.
     continue_run=True,
     seed=2324,

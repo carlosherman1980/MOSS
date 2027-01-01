@@ -102,12 +102,42 @@ def _prepare_run(cfg: DictConfig) -> Path | None:
     return requeued_checkpoint_path
 
 
+def load_initial_weights(model: LightningModule, cfg: DictConfig) -> dict[str, list[str]] | None:
+    """Load ``cfg.init_ckpt`` weights into a freshly built model (fine-tuning).
+
+    Only the ``state_dict`` is read: the optimizer, scheduler, epoch and global step of the
+    checkpoint are discarded, and the model keeps the architecture and hyperparameters of the
+    current config (e.g. its ``target_gsd``). A run resumed with ``ckpt_path`` restores its own
+    state instead, so ``init_ckpt`` is then ignored.
+    """
+    path = cfg.get("init_ckpt")
+    if not path:
+        return None
+    if cfg.get("ckpt_path"):
+        log.warning("ckpt_path resumes a run: init_ckpt=%s is ignored", path)
+        return None
+    # Project checkpoints contain Hydra objects and are trusted local artifacts.
+    checkpoint = torch.load(path, map_location="cpu", weights_only=False)
+    state = checkpoint.get("state_dict", checkpoint)
+    result = model.load_state_dict(state, strict=bool(cfg.get("init_ckpt_strict", True)))
+    report = {"missing": list(result.missing_keys), "unexpected": list(result.unexpected_keys)}
+    log.info(
+        "Initialised %d weights from %s (missing %d, unexpected %d); optimizer starts fresh",
+        len(state) - len(report["unexpected"]),
+        path,
+        len(report["missing"]),
+        len(report["unexpected"]),
+    )
+    return report
+
+
 def _build_modules(
     cfg: DictConfig,
 ) -> tuple[LightningDataModule, LightningModule, Any | None, ModelStats]:
     """Instantiate data, model, optional visualization, and model statistics."""
     datamodule: LightningDataModule = instantiate(cfg.data)
     model: LightningModule = instantiate(cfg.model)
+    load_initial_weights(model, cfg)
     test_visualizer = instantiate(cfg.test_visualizer) if cfg.get("test_visualizer") else None
     return datamodule, model, test_visualizer, compute_model_stats(model, datamodule)
 
