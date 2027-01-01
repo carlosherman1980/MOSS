@@ -59,6 +59,30 @@ def test_init_ckpt_strict_rejects_foreign_keys(source_checkpoint: Path, tmp_path
     assert objects["trainer"].global_step == 1
 
 
+def test_lite_checkpoint_into_joint_with_key_map(source_checkpoint: Path, tmp_path: Path) -> None:
+    saved = torch.load(source_checkpoint, map_location="cpu", weights_only=False)["state_dict"]
+    joint = "geosr_argentina_buildings_moss_joint"
+    cfg = tiny_checkpoint_config("train", tmp_path / "nomap", max_epochs=1, recipe=joint)
+    cfg.init_ckpt, cfg.init_ckpt_strict = str(source_checkpoint), False
+    with pytest.raises(RuntimeError, match="no key matches"):
+        train(cfg)  # without the map nothing would load: refused instead of silently random
+    cfg = tiny_checkpoint_config("train", tmp_path / "map", max_epochs=1, recipe=joint)
+    cfg.init_ckpt, cfg.init_ckpt_strict = str(source_checkpoint), False
+    cfg.init_ckpt_map = "lite_to_flow"
+    _, objects = train(cfg)
+    before = _state(objects).before
+    loaded = 0
+    for key, value in saved.items():
+        for source, target in (
+            ("model.encoder.", "utae.encoder."),
+            ("model.seg_head.", "feature_head."),
+        ):
+            if key.startswith(source) and (target + key[len(source) :]) in before:
+                torch.testing.assert_close(before[target + key[len(source) :]], value, msg=key)
+                loaded += 1
+    assert loaded > 0 and any(k.startswith("flow_model.") for k in before)
+
+
 def test_ckpt_path_takes_precedence(source_checkpoint: Path, tmp_path: Path) -> None:
     saved = torch.load(source_checkpoint, map_location="cpu", weights_only=False)
     cfg = tiny_checkpoint_config(

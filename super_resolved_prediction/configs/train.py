@@ -57,6 +57,9 @@ TrainConfig = make_config(
     # checkpoint into a Joint model); shapes must still match.
     init_ckpt=None,
     init_ckpt_strict=True,
+    # Key renames applied to the init_ckpt state dict (``train.INIT_CKPT_MAPS``), e.g.
+    # ``lite_to_flow`` for a MOSS-Lite checkpoint into a Flow/Joint model (with strict=false).
+    init_ckpt_map=None,
     # A resume keeps the checkpoint's run and W&B ids; false starts a new run from the weights.
     continue_run=True,
     seed=2324,

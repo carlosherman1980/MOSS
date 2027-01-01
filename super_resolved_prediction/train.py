@@ -102,6 +102,25 @@ def _prepare_run(cfg: DictConfig) -> Path | None:
     return requeued_checkpoint_path
 
 
+# Key renames for ``init_ckpt_map``: ``lite_to_flow`` loads a MOSS-Lite checkpoint (``model.encoder``,
+# ``model.seg_head``) into a MOSS-Flow/Joint module, whose conditioning encoder and feature head
+# have the same architecture (``utae.encoder``, ``feature_head``); the flow U-Net stays random.
+INIT_CKPT_MAPS: dict[str, tuple[tuple[str, str], ...]] = {
+    "lite_to_flow": (("model.encoder.", "utae.encoder."), ("model.seg_head.", "feature_head.")),
+}
+
+
+def _remap_keys(state: dict[str, Any], renames: tuple[tuple[str, str], ...]) -> dict[str, Any]:
+    """Rename state-dict key prefixes; keys matching no prefix are dropped."""
+    out = {}
+    for key, value in state.items():
+        for source, target in renames:
+            if key.startswith(source):
+                out[target + key[len(source) :]] = value
+                break
+    return out
+
+
 def load_initial_weights(model: LightningModule, cfg: DictConfig) -> dict[str, list[str]] | None:
     """Load ``cfg.init_ckpt`` weights into a freshly built model (fine-tuning).
 
@@ -119,8 +138,29 @@ def load_initial_weights(model: LightningModule, cfg: DictConfig) -> dict[str, l
     # Project checkpoints contain Hydra objects and are trusted local artifacts.
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
     state = checkpoint.get("state_dict", checkpoint)
-    result = model.load_state_dict(state, strict=bool(cfg.get("init_ckpt_strict", True)))
-    report = {"missing": list(result.missing_keys), "unexpected": list(result.unexpected_keys)}
+    map_name = cfg.get("init_ckpt_map")
+    if map_name:
+        if map_name not in INIT_CKPT_MAPS:
+            raise ValueError(f"init_ckpt_map={map_name!r}; choose one of {list(INIT_CKPT_MAPS)}")
+        state = _remap_keys(state, INIT_CKPT_MAPS[map_name])
+    if not set(state) & set(model.state_dict()):
+        raise RuntimeError(
+            f"init_ckpt={path}: no key matches the model (checkpoint keys start with "
+            f"{sorted({k.split('.')[0] for k in state})}); set init_ckpt_map"
+        )
+    if cfg.get("init_ckpt_strict", True):
+        result = model.load_state_dict(state, strict=True)
+        report = {"missing": list(result.missing_keys), "unexpected": list(result.unexpected_keys)}
+    else:
+        # Partial initialisation: keys absent from the checkpoint keep the model's fresh values
+        # and foreign keys are dropped, then the complete state is loaded strictly (modules such
+        # as MOSS-Flow refuse incomplete state dicts on purpose).
+        current = model.state_dict()
+        report = {
+            "missing": [k for k in current if k not in state],
+            "unexpected": [k for k in state if k not in current],
+        }
+        model.load_state_dict({**current, **{k: v for k, v in state.items() if k in current}})
     log.info(
         "Initialised %d weights from %s (missing %d, unexpected %d); optimizer starts fresh",
         len(state) - len(report["unexpected"]),
